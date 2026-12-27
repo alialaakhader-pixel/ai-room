@@ -51,6 +51,15 @@
   ];
 
   var PALETTE = ['#a8c46a', '#4ec08a', '#e2b25a', '#e07a6a', '#8fb7d6', '#b79ae0', '#d6a3c8', '#7fd0c8'];
+
+  /* خدمات متوافقة مع OpenAI — العنوان والموديل متأكدين من دوكيومنتيشن الخدمة نفسها */
+  var PROVIDERS = [
+    { key: 'gemini', name: 'Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-helium', note: 'مجاني' },
+    { key: 'openrouter', name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', model: '', note: '' },
+    { key: 'groq', name: 'Groq', base: 'https://api.groq.com/openai/v1', model: '', note: '' },
+    { key: 'openai', name: 'OpenAI', base: 'https://api.openai.com/v1', model: '', note: '' },
+    { key: 'custom', name: 'مخصص', base: '', model: '', note: '' }
+  ];
   var TEAMS = {
     four: ['designer', 'dev', 'writer', 'reviewer'],
     three: ['designer', 'dev', 'reviewer'],
@@ -415,7 +424,50 @@
     return String(out).trim();
   }
 
-  async function runRound(r, onStep) {
+  function providerFor(base) {
+    var b = String(base || '').replace(/\/+$/, '');
+    for (var i = 0; i < PROVIDERS.length; i++) {
+      if (PROVIDERS[i].base && PROVIDERS[i].base.replace(/\/+$/, '') === b) return PROVIDERS[i];
+    }
+    return null;
+  }
+
+  function arabicReason(status, msg) {
+    var low = String(msg || '').toLowerCase();
+    if (status === 401 || status === 403 || low.indexOf('api key') >= 0 || low.indexOf('api_key') >= 0 || low.indexOf('invalid_argument') >= 0) return 'المفتاح مش مقبول — اتأكد إنك نسخته كامل';
+    if (status === 404) return 'العنوان أو اسم الموديل غلط';
+    if (status === 429) return 'الحد اليومي خلص — جرب بعد شوية';
+    if (status >= 500) return 'الخدمة نفسها فيها مشكلة — جرب تاني';
+    if (low.indexOf('model') >= 0) return 'اسم الموديل مش موجود في الخدمة دي';
+    return msg || ('HTTP ' + status);
+  }
+
+  /* طلب صغير جدًا بس للتأكد إن المفتاح شغال */
+  async function testKey(settings) {
+    var body = {
+      model: (settings.model || 'gemini-helium'),
+      messages: [{ role: 'user', content: 'اكتب كلمة: تمام' }],
+      max_tokens: 8
+    };
+    var res, data = null;
+    try {
+      res = await fetch(chatUrl(settings.baseUrl), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (settings.apiKey || '') },
+        body: JSON.stringify(body)
+      });
+    } catch (e) {
+      return { ok: false, message: 'مفيش اتصال بالخدمة — اتأكد من النت' };
+    }
+    try { data = await res.json(); } catch (e) { /* ignore */ }
+    if (res.ok) {
+      return { ok: true, message: 'المفتاح شغال ✓ — الموديل ' + body.model };
+    }
+    var msg = (data && data.error && (data.error.message || data.error.status)) || ('HTTP ' + res.status);
+    return { ok: false, message: arabicReason(res.status, msg) + ' (' + res.status + ')' };
+  }
+
+  async function runRound(r, onStep, onAnswer) {
     if (!r.settings.apiKey) throw new Error('مفيش مفتاح محفوظ');
     var roundNo = r.round;
     var done = [];
@@ -434,17 +486,18 @@
       var text = await callModel(r.settings, msgs);
       addAnswer(r, m.id, text);
       done.push({ name: m.name, text: text });
+      if (onAnswer) onAnswer(m, text);
     }
     return done.length;
   }
 
   global.Ghorfet = {
-    ROLES: ROLES, TEAMS: TEAMS, state: state,
+    ROLES: ROLES, TEAMS: TEAMS, PROVIDERS: PROVIDERS, state: state,
     load: load, save: save, room: room, roleOf: roleOf,
     createRoom: createRoom, addMember: addMember, findMember: findMember,
     addAnswer: addAnswer, roundAnswers: roundAnswers,
     buildPrompt: buildPrompt, analyze: analyze, closeRound: closeRound,
     tasksFromAnalysis: tasksFromAnalysis, exportRoom: exportRoom, importRoom: importRoom,
-    runRound: runRound, uid: uid, norm: norm, short: short
+    runRound: runRound, testKey: testKey, providerFor: providerFor, uid: uid, norm: norm, short: short
   };
 })(window);

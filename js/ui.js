@@ -94,16 +94,35 @@
   }
 
   function modalSettings(r) {
+    var cur = G.providerFor(r.settings.baseUrl);
+    var chips = G.PROVIDERS.map(function (p) {
+      return '<button class="chip ' + (cur && cur.key === p.key ? 'on' : '') + '" data-provider="' + p.key + '">' +
+        p.name + (p.note ? ' · ' + p.note : '') + '</button>';
+    }).join('');
     openModal(
-      '<h2>مفتاح API (اختياري)</h2>' +
-      '<p class="small mut">بالمفتاح، الغرفة تنادي كل عضو لوحده ويردوا على بعض في نفس الجولة. من غير مفتاح كل حاجة شغالة بالنسخ واللزق.</p>' +
+      '<h2>مفتاح API</h2>' +
+      '<p class="small mut">بالمفتاح الغرفة تنادي كل عضو لوحده، ويردوا على بعض في نفس الجولة من غير نسخ ولزق.</p>' +
+      '<div class="field"><label>الخدمة</label><div class="chips" id="provChips">' + chips + '</div>' +
+      '<div class="hint" id="provHint"></div></div>' +
       '<div class="field"><label>Base URL</label><input type="url" id="stBase" value="' + esc(r.settings.baseUrl) + '" placeholder="https://api.openai.com/v1"></div>' +
-      '<div class="field"><label>الموديل</label><input type="text" id="stModel" value="' + esc(r.settings.model) + '" placeholder="gpt-4o-mini"></div>' +
-      '<div class="field"><label>المفتاح</label><input type="password" id="stKey" value="' + esc(r.settings.apiKey) + '" placeholder="sk-…"></div>' +
-      '<div class="hint">المفتاح بيتخزن في متصفحك بس، مش بيروح لأي سيرفر بتاعنا (مفيش سيرفر أصلاً). ينفع مع أي خدمة متوافقة مع OpenAI.</div>' +
-      '<button class="btn btn-primary block" data-action="save-settings">حفظ</button>' +
+      '<div class="field"><label>الموديل</label><input type="text" id="stModel" value="' + esc(r.settings.model) + '" placeholder="gemini-helium"></div>' +
+      '<div class="field"><label>المفتاح</label><input type="password" id="stKey" value="' + esc(r.settings.apiKey) + '" placeholder="الصق المفتاح هنا"></div>' +
+      '<div class="hint">المفتاح بيتخزن في متصفحك بس. مفيش سيرفر بتاعنا أصلاً، فمفيش حاجة بتروح لحد.</div>' +
+      '<div class="hint" id="stTest"></div>' +
+      '<button class="btn btn-primary block" data-action="test-key">جرّب المفتاح</button>' +
+      '<button class="btn btn-ghost block" data-action="save-settings">حفظ</button>' +
       '<button class="btn btn-ghost block" data-action="clear-key">امسح المفتاح</button>'
     );
+    updateProviderHint();
+  }
+
+  function updateProviderHint() {
+    var base = $('#stBase'), hint = $('#provHint');
+    if (!base || !hint) return;
+    var p = G.providerFor(base.value.trim());
+    hint.textContent = p && p.key === 'gemini'
+      ? 'من Google AI Studio: aistudio.google.com/apikey — مفتاح مجاني، والقراءة والكتابة على gemini-helium مجانية.'
+      : (p && p.key === 'custom' ? 'أي خدمة متوافقة مع OpenAI: Base URL + موديل + مفتاح.' : '');
   }
 
   function modalTask(r) {
@@ -140,23 +159,46 @@
     if (!r || !r.members.length) return toast('ضيف أعضاء الأول');
     if (!r.settings.apiKey) return modalSettings(r);
     running = true;
-    toast('بيشتغل… بيكلم الأعضاء واحد ورا التاني', 60000);
+    G.state.running = { name: r.members[0].name, i: 1, total: r.members.length };
+    G.state.tab = 'discussion';
+    render();
     try {
-      var n = await G.runRound(r, function (i, total, m) {
-        toast('بيكلم ' + m.name + ' (' + (i + 1) + '/' + total + ')', 60000);
-      });
-      toast('خلصت الجولة: ' + n + ' رد', 3000);
+      var n = await G.runRound(r,
+        function (i, total, m) {
+          G.state.running = { name: m.name, i: i + 1, total: total };
+          render();
+        },
+        function () { render(); }
+      );
+      toast('خلصت الجولة: ' + n + ' رد — اضغط اقفل الجولة', 3500);
     } catch (e) {
       toast('وقفت: ' + (e.message || 'خطأ في الاتصال'), 5000);
     }
     running = false;
+    G.state.running = null;
     render();
   }
 
   /* ---------- الأحداث ---------- */
-  document.addEventListener('click', function (e) {
+  document.addEventListener('click', async function (e) {
     var tabBtn = e.target.closest('#tabs button');
     if (tabBtn) { G.state.tab = tabBtn.dataset.tab; render(); return; }
+
+    var provChip = e.target.closest('#provChips .chip');
+    if (provChip) {
+      $$('#provChips .chip').forEach(function (c) { c.classList.remove('on'); });
+      provChip.classList.add('on');
+      var prov = null;
+      G.PROVIDERS.forEach(function (p) { if (p.key === provChip.dataset.provider) prov = p; });
+      if (prov) {
+        if (prov.base) $('#stBase').value = prov.base;
+        $('#stModel').value = prov.model || '';
+        $('#stModel').placeholder = prov.model || 'اسم الموديل';
+        var box = $('#stTest'); if (box) box.textContent = '';
+        updateProviderHint();
+      }
+      return;
+    }
 
     var roleChip = e.target.closest('#roleChips .chip');
     if (roleChip) {
@@ -194,6 +236,28 @@
         }
         break;
       case 'open-settings': modalSettings(r); break;
+      case 'test-key': {
+        var st = {
+          baseUrl: $('#stBase').value.trim() || 'https://api.openai.com/v1',
+          model: $('#stModel').value.trim(),
+          apiKey: $('#stKey').value.trim()
+        };
+        var box = $('#stTest');
+        if (!st.apiKey) { box.innerHTML = '<span style="color:var(--bad)">الصق المفتاح الأول</span>'; break; }
+        box.innerHTML = '<span class="spinner"></span> بجرب المفتاح…';
+        el.disabled = true;
+        var res = await G.testKey(st);
+        el.disabled = false;
+        box.innerHTML = (res.ok ? '<span style="color:var(--acc2)">' : '<span style="color:var(--bad)">') + esc(res.message) + '</span>';
+        if (res.ok) {
+          r.settings.baseUrl = st.baseUrl;
+          r.settings.model = st.model || 'gemini-helium';
+          r.settings.apiKey = st.apiKey;
+          G.save();
+          box.innerHTML += '<div class="hint">اتحفظ — اقفل النافذة وابدأ الجولة.</div>';
+        }
+        break;
+      }
       case 'save-settings':
         r.settings.baseUrl = $('#stBase').value.trim() || 'https://api.openai.com/v1';
         r.settings.model = $('#stModel').value.trim() || 'gpt-4o-mini';

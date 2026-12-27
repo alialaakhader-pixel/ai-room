@@ -77,8 +77,10 @@
       '<div class="row spread"><b>الجولة ' + r.round + '</b><span class="badge">' + G.roundAnswers(r).length + '/' + r.members.length + ' رد</span></div>' +
       '<div class="hint">انسخ برومبت كل عضو، حطه في أي AI، وارجع الصق رده هنا. البرومبت جواه هدف المشروع والكلام اللي اتقال ودور العضو.</div>' +
       (r.settings.apiKey
-        ? '<button class="btn btn-primary block" data-action="auto-round">شغّل الجولة كلها تلقائي (' + esc(r.settings.model || '') + ')</button>'
-        : '<button class="btn btn-ghost block" data-action="open-settings">عايزهم يتكلموا لوحدهم؟ ضيف مفتاح API</button>') +
+        ? '<button class="btn btn-primary block" data-action="auto-round">شغّل الجولة تلقائي — ' + r.members.length + ' أعضاء يردوا لوحدهم</button>' +
+          '<div class="hint">بالموديل ' + esc(r.settings.model || '') + '. أو انسخ برومبت أي عضو تحت لو حابب تجيبه من بره.</div>'
+        : '<button class="btn btn-ghost block" data-action="open-settings">ضيف مفتاح API — وخليهم يتكلموا لوحدهم</button>' +
+          '<div class="hint">من غير مفتاح، انسخ برومبت كل عضو والصق رده — كله شغال.</div>') +
       '</div>';
 
     r.members.forEach(function (m) {
@@ -102,6 +104,11 @@
       return '<div class="card empty">لسه مفيش كلام. افتح تاب «البرومبت»، خد برومبت كل عضو، وارجع الصق ردوده.</div>';
     }
     var h = '';
+    if (G.state.running) {
+      h += '<div class="card" style="border-color:var(--acc2)">' +
+        '<div class="row"><span class="spinner"></span><b>بيكلم ' + esc(G.state.running.name) + ' (' + G.state.running.i + '/' + G.state.running.total + ')</b></div>' +
+        '<div class="hint">كل عضو بياخد برومبته وردود اللي قبله في نفس الجولة، وردوده بتنزل هنا لوحدها.</div></div>';
+    }
     var lastRound = null;
     r.messages.forEach(function (msg) {
       var m = G.findMember(r, msg.memberId) || { name: 'عضو', role: '', color: '#9db0a3' };
