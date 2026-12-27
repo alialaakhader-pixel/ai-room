@@ -155,7 +155,7 @@
       messages: [],
       analysis: null,
       tasks: [],
-      settings: { baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' }
+      settings: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', apiKey: '', model: 'gemini-helium' }
     };
     state.rooms.unshift(r);
     state.activeId = r.id;
@@ -391,7 +391,7 @@
     r.messages = r.messages || [];
     r.tasks = r.tasks || [];
     r.round = r.round || 1;
-    r.settings = r.settings || { baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' };
+    r.settings = r.settings || { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', apiKey: '', model: 'gemini-helium' };
     state.rooms.unshift(r);
     state.activeId = r.id;
     save();

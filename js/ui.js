@@ -239,7 +239,7 @@
       case 'open-settings': modalSettings(r); break;
       case 'test-key': {
         var st = {
-          baseUrl: $('#stBase').value.trim() || 'https://api.openai.com/v1',
+          baseUrl: $('#stBase').value.trim() || 'https://generativelanguage.googleapis.com/v1beta/openai',
           model: $('#stModel').value.trim(),
           apiKey: $('#stKey').value.trim()
         };
