@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1512">
+<title>غرفة الشغل — كل الـAI في غرفة واحدة</title>
+<meta name="description" content="غرفة واحدة تجمع أكتر من AI: كل واحد بدوره، بياخد برومبته، بترجع ردوده في نفس النقاش، والغرفة تطلع القرارات وتقسيم الشغل. مجانًا، من غير حساب.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230e1512'/><text x='50' y='72' font-size='62' text-anchor='middle' fill='%23a8c46a' font-family='sans-serif'>غ</text></svg>">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <button class="icon-btn" data-action="open-rooms" aria-label="الغرف">☰</button>
+  <div class="brand">
+    <span class="logo">غ</span>
+    <div class="brand-txt">
+      <b>غرفة الشغل</b>
+      <small id="roomNameTop">—</small>
+    </div>
+  </div>
+  <button class="icon-btn" data-action="open-settings" aria-label="إعدادات">⚙</button>
+</header>
+
+<main id="app" class="app"></main>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="room">الغرفة</button>
+  <button data-tab="prompts">البرومبت</button>
+  <button data-tab="discussion">المناقشة</button>
+  <button data-tab="result">القرارات</button>
+  <button data-tab="tasks">المهام</button>
+</nav>
+
+<div id="drawer" class="drawer" hidden>
+  <div class="drawer-head">
+    <b>غرفك</b>
+    <button class="icon-btn" data-action="close-drawer" aria-label="إغلاق">✕</button>
+  </div>
+  <div id="roomsList" class="rooms-list"></div>
+  <div class="drawer-foot">
+    <button class="btn btn-primary block" data-action="new-room">+ غرفة جديدة</button>
+    <button class="btn btn-ghost block" data-action="import-room">استيراد غرفة (JSON)</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </div>
+</div>
+
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard"></div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="js/core.js"></script>
+<script src="js/views.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
