@@ -111,7 +111,8 @@
       '<div class="hint" id="stTest"></div>' +
       '<button class="btn btn-primary block" data-action="test-key">جرّب المفتاح</button>' +
       '<button class="btn btn-ghost block" data-action="save-settings">حفظ</button>' +
-      '<button class="btn btn-ghost block" data-action="clear-key">امسح المفتاح</button>'
+      '<button class="btn btn-ghost block" data-action="clear-key">امسح المفتاح</button>' +
+      '<button class="btn btn-ghost block" data-action="close-modal">إغلاق</button>'
     );
     updateProviderHint();
   }
