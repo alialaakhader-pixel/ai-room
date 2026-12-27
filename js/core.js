@@ -8,12 +8,12 @@
   var ROLES = [
     {
       key: 'designer', name: 'مصمم', color: '#a8c46a',
-      kw: ['تصميم', 'واجهه', 'واجهة', 'الوان', 'لون', 'خط', 'شكل', 'ايقون', 'ux', 'ui', 'موبايل', 'شاشه', 'لوجو', 'رسم', 'تجربه المستخدم'],
+      kw: ['تصميم', 'واجهه', 'واجهة', 'الوان', 'لون', 'خط', 'شكل', 'ايقون', 'موبايل', 'شاشه', 'لوجو', 'رسم', 'تجربه المستخدم'],
       task: 'اقترح شكل الواجهة وتفاصيلها: الألوان، الخطوط، ترتيب العناصر على الموبايل، وإيه اللي يخلي الشكل بسيط وواضح.'
     },
     {
       key: 'dev', name: 'مبرمج', color: '#4ec08a',
-      kw: ['كود', 'برمجه', 'برمج', 'جافاسكريبت', 'api', 'داتا', 'قاعده', 'سيرفر', 'باك', 'فرونت', 'بج', 'خطا', 'خطأ', 'اصلاح', 'مكتبه', 'ملف', 'html', 'css', 'js'],
+      kw: ['كود', 'برمجه', 'برمج', 'جافاسكريبت', 'api', 'داتا', 'قاعده بيانات', 'سيرفر', 'باك اند', 'فرونت', 'بج', 'اصلاح', 'مكتبه', 'ملف'],
       task: 'اقترح التنفيذ التقني: الملفات، المكتبات المجانية، طريقة التخزين، وأي مشكلة متوقعة وحلها. اكتب خطوات قابلة للتنفيذ.'
     },
     {
@@ -23,7 +23,7 @@
     },
     {
       key: 'reviewer', name: 'مراجع', color: '#e07a6a',
-      kw: ['مراجعه', 'اختبار', 'جوده', 'تحقق', 'خطا', 'خطأ', 'ثغره', 'مشكله', 'تست', 'qa', 'تقييم'],
+      kw: ['مراجعه', 'اختبار', 'نختبر', 'اختبر', 'جوده', 'تحقق', 'ثغره', 'مشكله', 'تست', 'qa', 'تقييم', 'حالات اختبار'],
       task: 'راجع كلام الفريق: اذكر الأخطاء والثغرات والناقص، ومين المسؤول عن إصلاح كل واحدة، ورتبهم بالأهم.'
     },
     {
@@ -85,7 +85,7 @@
     return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
   }
 
-  var DECISION_KW = ['نقرر', 'قررنا', 'القرار', 'هنستخدم', 'نستخدم', 'هنختار', 'نختار', 'اخترنا', 'اتفقنا', 'الخلاصه', 'خلاص هن', 'افضل حل', 'الحل النهائي', 'هنعمل كده', 'ماشي علي', 'final', 'decided', 'we will use', 'we decided'];
+  var DECISION_KW = ['نقرر', 'قررنا', 'القرار', 'هنستخدم', 'نستخدم', 'هنختار', 'نختار', 'اخترنا', 'اتفقنا', 'الخلاصه', 'خلاص هن', 'افضل حل', 'الحل النهائي', 'هنعمل كده', 'ماشي علي', 'من غير', 'بدل', 'مش هن', 'final', 'decided', 'we will use', 'we decided'];
   var ACTION_VERBS = ['ضيف', 'اضف', 'نضيف', 'هنضيف', 'اعمل', 'نعمل', 'هنعمل', 'عدل', 'نعدل', 'هنعدل', 'اكتب', 'نكتب', 'هنكتب', 'صمم', 'نصمم', 'هنصمم', 'برمج', 'نبرمج', 'هنبرمج', 'راجع', 'نراجع', 'هنراجع', 'اختبر', 'نختبر', 'شيل', 'نشيل', 'ظبط', 'نظبط', 'جهز', 'نجهز', 'هنجهز', 'حط', 'نحط', 'خلي', 'نخلي', 'ابني', 'نبني', 'ابن', 'حل', 'نحل', 'اربط', 'نربط', 'غير', 'نغير', 'طور', 'نطور', 'حسن', 'نحسن', 'قسم', 'نقسم', 'لازم', 'محتاج', 'مطلوب', 'start', 'add', 'build', 'fix', 'write', 'design', 'test', 'review', 'update', 'remove', 'create', 'implement', 'refactor', 'improve', 'use', 'يعمل', 'تعمل', 'ينفذ', 'تنفذ', 'نبدا', 'ابدء', 'هبدا', 'يبني', 'تبني', 'نجرب', 'جرب'];
 
   function isDecision(n) { return DECISION_KW.some(function (k) { return n.indexOf(k) >= 0; }); }
@@ -235,16 +235,38 @@
   /* ---------- تحليل الكلام (من غير أي مفتاح) ---------- */
   function bestOwner(r, text, fallbackId) {
     var n = norm(text);
-    var best = null, bestScore = 0;
+    var best = null, author = null;
     r.members.forEach(function (m) {
-      var role = roleOf(m.roleKey);
       var s = 0;
-      role.kw.forEach(function (k) { if (n.indexOf(norm(k)) >= 0) s += 1; });
-      if (n.indexOf(norm(m.name)) >= 0) s += 3;
-      if (s > bestScore) { bestScore = s; best = m; }
+      roleOf(m.roleKey).kw.forEach(function (k) { if (n.indexOf(norm(k)) >= 0) s += 1; });
+      if (m.name && n.indexOf(norm(m.name)) >= 0) s += 3;
+      var row = { m: m, s: s };
+      if (!best || s > best.s) best = row;
+      if (m.id === fallbackId) author = row;
     });
-    if (!best) best = findMember(r, fallbackId) || r.members[0];
-    return best || { id: null, name: 'أنا' };
+    if (best && best.s > 0) {
+      if (author && author.s === best.s) return author.m;
+      return best.m;
+    }
+    if (author) return author.m;
+    return r.members[0] || { id: null, name: 'أنا' };
+  }
+
+  function stripSuggest(s) {
+    return String(s || '').replace(/^(?:المقترح|مقترح|اقتراح|الاقتراح)\s*[:：]\s*/, '').trim();
+  }
+
+  function actionable(n) {
+    var first = n.split(' ')[0] || '';
+    for (var i = 0; i < ACTION_VERBS.length; i++) if (first.indexOf(ACTION_VERBS[i]) >= 0) return 0;
+    return 1;
+  }
+
+  function targetRound(r) {
+    var has = r.messages.some(function (m) { return m.round === r.round; });
+    if (has) return r.round;
+    for (var i = r.messages.length - 1; i >= 0; i--) return r.messages[i].round;
+    return r.round;
   }
 
   function dedupe(arr) {
@@ -257,19 +279,23 @@
   }
 
   function analyze(r) {
-    var msgs = roundAnswers(r, r.round);
+    var roundNo = targetRound(r);
+    var msgs = roundAnswers(r, roundNo);
     var decisions = [], actions = [];
     msgs.forEach(function (m) {
       var mb = findMember(r, m.memberId);
       var by = mb ? mb.name : 'عضو';
       linesOf(m.text).forEach(function (ln) {
         var n = norm(ln);
-        if (isDecision(n)) decisions.push({ text: ln, by: by, memberId: m.memberId });
-        else if (isAction(n)) actions.push({ text: ln, by: by, memberId: m.memberId });
+        var clean = stripSuggest(ln);
+        if (!clean) return;
+        if (isDecision(n)) decisions.push({ text: clean, by: by, memberId: m.memberId });
+        else if (isAction(n)) actions.push({ text: clean, by: by, memberId: m.memberId });
       });
     });
     decisions = dedupe(decisions);
     actions = dedupe(actions);
+    actions.sort(function (x, y) { return actionable(norm(x.text)) - actionable(norm(y.text)); });
     var soft = false;
     if (!decisions.length) {
       soft = true;
@@ -288,7 +314,7 @@
     split.forEach(function (s) { per[s.who] = (per[s.who] || 0) + 1; });
 
     r.analysis = {
-      round: r.round,
+      round: roundNo,
       answers: msgs.length,
       decisions: decisions.slice(0, 8),
       split: split,
