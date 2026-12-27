@@ -416,8 +416,8 @@
     var data = null;
     try { data = await res.json(); } catch (e) { /* ignore */ }
     if (!res.ok) {
-      var msg = (data && data.error && (data.error.message || data.error.code)) || ('HTTP ' + res.status);
-      throw new Error(msg);
+      var info = errorInfo(data, res.status);
+      throw new Error(arabicReason(info.status, info.msg));
     }
     var out = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
     if (!out) throw new Error('الرد رجع فاضي');
@@ -430,6 +430,14 @@
       if (PROVIDERS[i].base && PROVIDERS[i].base.replace(/\/+$/, '') === b) return PROVIDERS[i];
     }
     return null;
+  }
+
+  function errorInfo(data, status) {
+    var e = null;
+    if (Array.isArray(data)) e = data[0] && data[0].error;
+    else if (data && data.error) e = data.error;
+    var msg = e && (e.message || e.status || e.code);
+    return { status: status, msg: msg || ('HTTP ' + status) };
   }
 
   function arabicReason(status, msg) {
@@ -463,8 +471,8 @@
     if (res.ok) {
       return { ok: true, message: 'المفتاح شغال ✓ — الموديل ' + body.model };
     }
-    var msg = (data && data.error && (data.error.message || data.error.status)) || ('HTTP ' + res.status);
-    return { ok: false, message: arabicReason(res.status, msg) + ' (' + res.status + ')' };
+    var info = errorInfo(data, res.status);
+    return { ok: false, message: arabicReason(info.status, info.msg) + ' (' + info.status + ')' };
   }
 
   async function runRound(r, onStep, onAnswer) {
