@@ -17,6 +17,7 @@
     return '<div class="member">' + avatar(m) +
       '<div class="grow"><div class="who">' + esc(m.name) + '</div>' +
       '<div class="role">' + esc(m.role) + (m.provider ? ' · ' + esc(m.provider) : '') + '</div></div>' +
+      '<button class="mini-x" data-action="rename-member" data-id="' + m.id + '">تعديل</button>' +
       '<button class="mini-x" data-action="del-member" data-id="' + m.id + '">حذف</button></div>';
   }
 

@@ -108,13 +108,6 @@
         }
       }
     } catch (e) { console.warn('load failed', e); }
-    if (!state.rooms.length) {
-      var r = createRoom('مشروعي الأول', 'اكتب هنا هدف المشروع في سطرين: إيه اللي عايز توصله.');
-      addMember(r, 'designer');
-      addMember(r, 'dev');
-      state.activeId = r.id;
-      save();
-    }
   }
 
   function save() {

@@ -41,7 +41,13 @@
       b.classList.toggle('on', b.dataset.tab === G.state.tab);
     });
     var app = $('#app');
-    if (!r) { app.innerHTML = '<div class="card empty">مفيش غرفة. اضغط ☰ واعمل غرفة جديدة.</div>'; return; }
+    if (!r) {
+      app.innerHTML = '<div class="card"><h2>ابدأ غرفة</h2>' +
+        '<p class="small mut">غرفة واحدة تجمع أكتر من AI على نفس المشروع: كل واحد له دور وبرومبت، وردودهم ترجع في نقاش واحد، والغرفة تطلع القرارات وتقسيم الشغل.</p>' +
+        '<button class="btn btn-primary block" data-action="new-room">+ غرفة جديدة</button>' +
+        '<button class="btn btn-ghost block" data-action="import-room">استيراد غرفة (JSON)</button></div>';
+      return;
+    }
     var fn = { room: V.room, prompts: V.prompts, discussion: V.discussion, result: V.result, tasks: V.tasks }[G.state.tab] || V.room;
     app.innerHTML = fn(r);
     window.scrollTo(0, 0);
@@ -152,6 +158,13 @@
     var tabBtn = e.target.closest('#tabs button');
     if (tabBtn) { G.state.tab = tabBtn.dataset.tab; render(); return; }
 
+    var roleChip = e.target.closest('#roleChips .chip');
+    if (roleChip) {
+      $$('#roleChips .chip').forEach(function (c) { c.classList.remove('on'); });
+      roleChip.classList.add('on');
+      return;
+    }
+
     var el = e.target.closest('[data-action]');
     if (!el) {
       if (e.target.id === 'modal') closeModal();
@@ -196,6 +209,12 @@
         var roleKey = chip ? chip.dataset.role : 'custom';
         G.addMember(r, roleKey, $('#mbName').value, $('#mbProv').value);
         closeModal(); render(); toast('اتضاف العضو');
+        break;
+      }
+      case 'rename-member': {
+        var mm = G.findMember(r, id);
+        var nn = prompt('اسم العضو', mm ? mm.name : '');
+        if (nn && nn.trim()) { mm.name = nn.trim(); G.save(); render(); }
         break;
       }
       case 'del-member':
